@@ -134,3 +134,7 @@ Single representative contact points, approximate friction and rolling resistanc
 | 6× | 59 | 60.06 | 10010 | 3 |
 
 Local scale bar verification: 6/6 passed. Local visual subtraction verification: 8/8 passed. Latest HUD/control/explainer update, fresh live deployment, zero live console errors and physical phone test remain unconfirmed. Record actual results before submission; do not treat local checks as live deployment checks.
+
+## Mobile Check
+
+It is confirmed that the project simulation does work on a mobile device (iPhone 11 pro).
