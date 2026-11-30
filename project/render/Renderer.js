@@ -114,6 +114,8 @@ export class Renderer {
       }
 
     
+    this._aimGuide(world);
+
 // ---------- Draw bodies ----------
 
 for (const b of world.bodies) {
@@ -198,6 +200,78 @@ if (this.showForce) {
 
   
     this._scaleBar(world);
+  }
+
+  // Uniform gravity: analytical free flight. Space: directional guide.
+  _aimGuide(world) {
+    const pointer = world.pointer;
+    const b = pointer?.grabbed;
+    if (!pointer?.active || !pointer.slingshotMode ||
+        !b || !b.locked || b.tag !== 'projectile') return;
+    const dx = b.pos.x - pointer.target.x;
+    const dy = b.pos.y - pointer.target.y;
+    const length = Math.hypot(dx, dy);
+    if (!Number.isFinite(length) || length < 1e-6) return;
+    const gravity = world.forces.find(f => f.constructor.name === 'UniformGravity' && f.enabled);
+    if (gravity) {
+      this._ballisticGuide(world, b, dx, dy, length, gravity.g);
+      return;
+    }
+    const ctx = this.ctx, cam = this.cam;
+    const start = cam.toScreen(b.pos.x, b.pos.y);
+    const direction = cam.toScreen(b.pos.x + dx / length, b.pos.y + dy / length);
+    const sx = direction[0] - start[0], sy = direction[1] - start[1];
+    const norm = Math.hypot(sx, sy);
+    if (!(norm > 0)) return;
+    const reach = Math.min(4 * length * cam.scale, Math.hypot(cam.w, cam.h));
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([0, 8]);
+    ctx.beginPath();
+    ctx.moveTo(...start);
+    ctx.lineTo(start[0] + reach * sx / norm, start[1] + reach * sy / norm);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Match PointerInput's launchScale=3 and maxLaunchSpeed=20.
+  // Draw the exact constant-gravity free-flight curve, not future impacts.
+  _ballisticGuide(world, b, dx, dy, pull, g) {
+    const ctx = this.ctx, cam = this.cam;
+    const factor = Math.min(3, 20 / pull);
+    const vx = dx * factor, vy = dy * factor;
+    const reach = Math.min(4 * pull * cam.scale, Math.hypot(cam.w, cam.h));
+    const floor = world.bounds ? world.bounds.ymin + b.radius : -Infinity;
+    let tEnd = 3;
+    if (g > 0 && Number.isFinite(floor)) {
+      tEnd = Math.min(tEnd, Math.max(0, (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * (b.pos.y - floor)))) / g));
+    }
+    const point = t => cam.toScreen(b.pos.x + vx * t, b.pos.y + vy * t - 0.5 * g * t * t);
+    let prev = point(0), distance = 0;
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([0, 8]);
+    ctx.beginPath();
+    ctx.moveTo(...prev);
+    for (let i = 1; i <= Math.ceil(tEnd / 0.01); i++) {
+      const t = Math.min(i * 0.01, tEnd);
+      const next = point(t);
+      const segment = Math.hypot(next[0] - prev[0], next[1] - prev[1]);
+      if (distance + segment >= reach && segment > 0) {
+        const f = (reach - distance) / segment;
+        ctx.lineTo(prev[0] + f * (next[0] - prev[0]), prev[1] + f * (next[1] - prev[1]));
+        break;
+      }
+      ctx.lineTo(...next);
+      distance += segment;
+      prev = next;
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   // A camera-calibrated ruler in CSS pixels, independent of device pixel ratio.
