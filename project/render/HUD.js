@@ -50,8 +50,9 @@ export class HUD {
       <span class="k">E ledger</span><span class="v">${(world.inelastic + world.dissipated).toFixed(3)} ${energyUnit}</span>
       <span class="k">&Delta;E/E&#8320;</span>
       <span class="v ${!validE ? 'na' : bad ? 'bad' : 'ok'}" title="${expectE ? 'Conservation diagnostic' : 'Deviation from initial energy ledger; external work possible'}">${validE ? `${(dE * 100).toFixed(3)} %` : 'n/a (zero reference)'}</span>
-      <span class="k">${absoluteP ? '|p|' : '&Delta;p/p&#8320;'}</span>
-      <span class="v ${badP ? 'bad' : 'ok'}" title="${expectP ? 'isolated system: must hold' : 'external forces present: not expected to hold'}">${dP.toExponential(2) + (absoluteP ? (orbital ? ' MU·LU/s' : ' kg·m/s') : '')}</span>
+      <span class="k">&Delta;p/p&#8320;</span>
+      <span class="v ${absoluteP ? 'na' : badP ? 'bad' : (expectP ? 'ok' : 'na')}" title="${expectP ? 'isolated system: must hold' : 'external forces present: not expected to hold'}">${absoluteP ? 'n/a (zero reference)' : dP.toExponential(2) + (expectP ? '' : ' n/a')}</span>
+      ${absoluteP ? `<span class="k">|&Delta;p|</span><span class="v ${badP ? 'bad' : (expectP ? 'ok' : 'na')}" title="Absolute momentum deviation; initial momentum is approximately zero">${dP.toExponential(2)} ${orbital ? 'MU·LU/s' : 'kg·m/s'}${expectP ? '' : ' n/a'}</span>` : ''}
       <span class="k">Conservation</span><span class="v na">${expectE && expectP ? 'Expected' : 'Not expected (external effects)'}</span>
       <span class="k">cursor</span>
       <span class="v">${cursor ? `x ${cursor[0].toFixed(2)}, y ${cursor[1].toFixed(2)} ${lengthUnit}` : 'beyond bounds'}</span>
