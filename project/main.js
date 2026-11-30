@@ -54,6 +54,10 @@ function build() {
   gameWon = false;
   document.getElementById('win-message').style.display = 'none';
   world = made.world; view = made.view;
+  for (const f of world.forces) {
+    if (f.constructor.name === 'NewtonGravity' && state.scene === 'spaceLauncher') f.G = state.G;
+  }
+  world.markReference();
   world.setIntegrator(state.integrator);
   render.showForce = state.showForce;
   render.showVelocity = state.showVelocity;
@@ -76,11 +80,11 @@ function applyLive() {
 
   world.setIntegrator(state.integrator);
   world.DT = state.dt;
-  world.restitution = state.scene.startsWith('conservative') ? 1 : state.restitution;
+  world.restitution = (state.scene === 'conservative') ? 1 : state.restitution;
 
   for (const f of world.forces) {
     if (f.constructor.name === 'NewtonGravity') {
-      if (!state.scene.startsWith('conservative')) f.G = state.G;
+      if (!(state.scene === 'conservative')) f.G = state.G;
     }
 
     if (f.constructor.name === 'QuadraticDrag') {

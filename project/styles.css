@@ -95,3 +95,11 @@ kbd{background:#0d1117;border:1px solid var(--line);border-bottom-width:2px;
 footer{padding:0 1rem 1.5rem;color:var(--dim);font-size:.8rem;max-width:70ch}
 a{color:var(--ut-orange)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.explainer{max-width:none;margin:0 1rem 1rem;padding:1rem;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.explainer h2{font-size:1.05rem;color:var(--ink);margin:0 0 .5rem}
+.explainer h3{font-size:.9rem;color:var(--ink);margin:.5rem 0}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}
+.explainer p{margin:.4rem 0 .7rem}
+input:disabled{opacity:.45;cursor:not-allowed}
+#drag-note{color:var(--dim);font-size:.75rem}

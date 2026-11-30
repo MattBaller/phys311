@@ -362,95 +362,52 @@ traditionalLauncher(state) {
 
 
 
+// Level 3: wooden tower. Keep the legacy scene key for existing links.
 conservativeLauncher(state) {
   Body.resetIds();
-
   const w = new World({
-    dt: state.dt,
-    integrator: state.integrator,
-    restitution: 1.0,
-    bounds: null
+    dt: state.dt, integrator: state.integrator,
+    restitution: state.restitution,
+    contactFriction: new ContactFriction(0.6, 0.4, 0.05),
+    restitutionThreshold: 0.2, solverIterations: 16,
+    bounds: { xmin: -20, xmax: 20, ymin: 0, ymax: 25 }
   });
-
-  const G = 1.0;
-  const M = 700;
-
-  // Planet: free to move
-  w.add(new Body({
-    pos: new Vec2(12, 2),
-    vel: new Vec2(0, 0),
-    mass: M,
-    radius: 1.0,
-    fixed: false,
-    color: '#eceff1',
-    tag: 'planet1'
-  }));
-
-  // Three projectiles
   for (let i = 0; i < 3; i++) {
-    w.add(new Body({
-      pos: new Vec2(-12 - i * 1.2, 0),
-      vel: new Vec2(0, 0),
-      mass: 0.001,
-      radius: 0.5,
-      locked: false,
-      color: '#ff0000',
-      tag: 'projectile'
-    }));
+    w.add(new Body({ shape: 'circle', pos: new Vec2(-12-i*1.2, 2),
+      vel: new Vec2(0,0), mass: 1, radius: 0.5,
+      fixed: false, locked: true, color: '#ff0000', tag: 'projectile' }));
   }
-
-  // Pig 1
-  w.add(new Body({
-    pos: new Vec2(12, 9),
-    vel: new Vec2(-Math.sqrt(G * M / 7), 0),
-    mass: 0.0001,
-    radius: 0.4,
-    breakable: true,
-    breakThreshold: 5,
-    color: '#38f048',
-    tag: 'pig'
-  }));
-
-  // Pig 2
-  w.add(new Body({
-    pos: new Vec2(12, -1),
-    vel: new Vec2(Math.sqrt(G * M / 3), 0),
-    mass: 0.0001,
-    radius: 0.4,
-    breakable: true,
-    breakThreshold: 5,
-    color: '#38f048',
-    tag: 'pig'
-  }));
-
-  // Set initial total momentum to zero
-  const planet = w.find('planet1');
-  const P = w.momentum();
-
-  planet.vel.addTo(P.mul(-1 / M));
-
-  // Mutual gravitational attraction
-  w.addForce(new NewtonGravity(G, 0.0));
-
-  // Slingshot
+  // [center x, center y, width, height]; touching faces, no initial overlap.
+  const blocks = [
+    [5, 1.5, 1.0, 3.0],       // lower left support
+    [8, 1.5, 1.0, 3.0],       // lower middle support
+    [6.5, 3.35, 4.0, 0.7],    // lower roof
+    [5, 5.0, 1.0, 2.6],       // upper left support
+    [12, 3.15, 1.2, 6.3],     // full-height right support
+    [8.5, 6.7, 8.2, 0.8]      // upper roof
+  ];
+  for (const [x,y,width,height] of blocks) {
+    w.add(new Body({ shape: 'rectangle', pos: new Vec2(x,y),
+      vel: new Vec2(0,0), mass: width*height*0.8, width, height,
+      angle: 0, omega: 0, fixed: false, locked: false,
+      color: '#a67c52', tag: 'obstacle' }));
+  }
+  for (const [x,y] of [[6.5,0.5],[10,0.5],[6,4.2]]) {
+    w.add(new Body({ shape: 'circle', pos: new Vec2(x,y),
+      vel: new Vec2(0,0), mass: 0.5, radius: 0.5,
+      fixed: false, locked: false, breakable: true, breakThreshold: 5,
+      color: '#38f048', tag: 'pig' }));
+  }
+  w.addForce(new UniformGravity(9.81));
   const ps = new PointerSpring();
   ps.slingshotMode = true;
-
   w.addForce(ps);
   w.pointer = ps;
-
-  // Isolated system between launches
-  w.momentumConserved = true;
-
+  w.momentumConserved = false;
   w.markReference();
-
-  return {
-    world: w,
-    view: [-17, 17, -11, 11]
-  };
+  return { world: w, view: [-18,18,-1,19] };
 },
 
- 
 // Conservative Scene. No physics break.
 conservative(state) {
   Body.resetIds();

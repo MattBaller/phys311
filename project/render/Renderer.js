@@ -73,18 +73,21 @@ export class Renderer {
   recordTrails(world) {
     if (!this.showTrails || this.reducedMotion) return;
     for (const b of world.bodies) {
+      if (b.fixed || b.locked) continue;
       if (!this.trails.has(b.id)) this.trails.set(b.id, []);
       const t = this.trails.get(b.id);
+      // Keep only distinct positions; stationary bodies add no trail points.
+      const last = t[t.length - 1];
+      if (last && Math.hypot(b.pos.x - last[0], b.pos.y - last[1]) < 1e-6) continue;
       t.push([b.pos.x, b.pos.y]);
       if (t.length > this.maxTrail) t.shift();
     }
   }
 
-  draw(world, { grabbed = null, target = null } = {}) {
+  draw(world, { grabbed = null } = {}) {
     const ctx = this.ctx, cam = this.cam;
     ctx.clearRect(0, 0, cam.w, cam.h);
 
-    this._grid(world);
     if (world.bounds) this._bounds(world.bounds);
 
     if (this.showTrails && !this.reducedMotion) {
@@ -194,84 +197,36 @@ if (this.showForce) {
 }
 
   
-if (grabbed && target) {
-  const b = grabbed;
-
-  // Calculate launch velocity
-  const dx = b.pos.x - target.x;
-  const dy = b.pos.y - target.y;
-
-  const launchScale = 0.3;
-  const vx = dx * launchScale;
-  const vy = dy * launchScale;
-
-  // Determine gravitational acceleration
-  const gravity = world.forces.find(
-    f => f.constructor.name === 'UniformGravity'
-  );
-
-  const gravityY = gravity ? -gravity.g : 0;
-
-  // Predict trajectory
-  const points = [];
-  const dt = 0.05;
-  const steps = 100;
-
-  let x = b.pos.x;
-  let y = b.pos.y;
-  let velX = vx;
-  let velY = vy;
-
-  for (let i = 0; i < steps; i++) {
-    points.push(cam.toScreen(x, y));
-
-    // Update position
-    x += velX * dt;
-    y += velY * dt + 0.5 * gravityY * dt ** 2;
-
-    // Update velocity
-    velY += gravityY * dt;
-
-    // Stop trajectory at the ground
-    if (world.bounds && y < world.bounds.ymin) {
-      break;
-    }
+    this._scaleBar(world);
   }
 
-  // Draw predicted trajectory
-  ctx.save();
-  ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-
-  ctx.beginPath();
-
-  points.forEach(([sx, sy], i) => {
-    if (i === 0) ctx.moveTo(sx, sy);
-    else ctx.lineTo(sx, sy);
-  });
-
-  ctx.stroke();
-  ctx.restore();
-}
-
-  }
-
-  _grid(world) {
+  // A camera-calibrated ruler in CSS pixels, independent of device pixel ratio.
+  _scaleBar(world) {
     const ctx = this.ctx, cam = this.cam;
-    const [x0, y0] = cam.toWorld(0, cam.h);
-    const [x1, y1] = cam.toWorld(cam.w, 0);
-    let s = 1;
-    while ((x1 - x0) / s > 22) s *= 2;
-    ctx.strokeStyle = '#242424'; ctx.lineWidth = 1;
+    if (!(cam.scale > 0) || cam.w < 80 || cam.h < 55) return;
+    const target = Math.min(100, cam.w * 0.28) / cam.scale;
+    const power = 10 ** Math.floor(Math.log10(target));
+    const length = ([5, 2, 1].find(n => n * power <= target) || 1) * power;
+    const pixels = length * cam.scale;
+    const unit = world.forces.some(f => f.constructor.name === 'NewtonGravity') ? 'LU' : 'm';
+    const label = `${Number(length.toPrecision(6))} ${unit}`;
+    const x = 16, y = cam.h - 16;
+    ctx.save();
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(x - 7, y - 28, Math.max(pixels, ctx.measureText(label).width) + 14, 38);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, x, y - 8);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let x = Math.ceil(x0 / s) * s; x <= x1; x += s) {
-      const [px] = cam.toScreen(x, 0); ctx.moveTo(px, 0); ctx.lineTo(px, cam.h);
-    }
-    for (let y = Math.ceil(y0 / s) * s; y <= y1; y += s) {
-      const [, py] = cam.toScreen(0, y); ctx.moveTo(0, py); ctx.lineTo(cam.w, py);
-    }
+    ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4);
+    ctx.moveTo(x, y); ctx.lineTo(x + pixels, y);
+    ctx.moveTo(x + pixels, y - 4); ctx.lineTo(x + pixels, y + 4);
     ctx.stroke();
+    ctx.restore();
   }
 
   _bounds(bn) {

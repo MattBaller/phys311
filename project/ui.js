@@ -91,6 +91,10 @@ for (const [id, key] of [
   syncToDOM() {
     const scene = this.$('scene');
     if (scene) scene.value = this.state.scene;
+    const G = this.$('G');
+    if (G) G.disabled = this.state.scene !== 'spaceLauncher';
+    const restitution = this.$('restitution');
+    if (restitution) restitution.disabled = this.state.scene === 'conservative';
 
     const integrator = this.$('integrator');
 
@@ -127,11 +131,11 @@ for (const [id, key] of [
   const slider = this.$(id);
   const output = this.$(`${id}-out`);
 
-  if (slider) slider.value = this.state[id];
+  if (slider) slider.value = id === 'restitution' && this.state.scene === 'conservative' ? 1 : this.state[id];
 
   if (output) {
     const precision = id === 'G' ? 2 : id === 'restitution' ? 2 : 3;
-    output.textContent = this.state[id].toFixed(precision);
+    output.textContent = (id === 'restitution' && this.state.scene === 'conservative' ? 1 : id === 'G' && this.state.scene === 'conservative' ? 1 : this.state[id]).toFixed(precision);
   }
 }
   }
@@ -178,7 +182,7 @@ export const StateURL = {
     };
     return {
       scene:       p.get('scene') || defaults.scene,
-      integrator:  p.get('int')   || defaults.integrator,
+      integrator:  p.get('int') === 'eulerCromer' ? 'ec' : (['euler', 'ec', 'verlet'].includes(p.get('int')) ? p.get('int') : defaults.integrator),
       dt:          num('dt',    defaults.dt),
       restitution: num('e',     defaults.restitution),
       G:           num('G', defaults.G),

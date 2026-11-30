@@ -59,7 +59,7 @@ A low-speed restitution threshold of 0.2 LU/s is also used to suppress repeated 
 
 ## 5. Iterative Collision Resolution
 
-**Decision:** Introduce six collision solver iterations per physics timestep in the traditional launcher scene.
+**Decision:** Introduce six collision solver iterations in Traditional Launcher and sixteen in Wooden Tower.
 
 **Problem:** Initial testing revealed that stacked rectangular bodies gradually shifted or collapsed even when no projectiles were launched. Increasing the friction coefficients alone did not sufficiently eliminate this instability.
 
@@ -73,12 +73,12 @@ The numerical integration of motion is performed only once per physics timestep.
 |---|---:|
 | Traditional launcher | 6 |
 | Space launcher | 1 |
-| Conservative launcher | 1 |
+| Wooden Tower | 16 |
 | Conservative test mode | 1 |
 
 Following implementation, the traditional structure demonstrated improved stability, with approximately zero kinetic energy displayed after 60 simulated seconds without projectile launches.
 
-**Trade-off:** Additional solver iterations increase computational cost. The increased iteration count is therefore restricted to the traditional launcher scene, where sustained contact between multiple rigid bodies is most significant.
+**Trade-off:** Additional solver iterations increase computational cost. The increased iteration count is therefore restricted to the two terrestrial launcher scenes, where sustained contact between multiple rigid bodies is most significant.
 
 ## 6. Fixed-Timestep Physics and Rendering Independence
 
@@ -114,7 +114,7 @@ These results support the consistency of the fixed-timestep implementation under
 
 The initial launch velocity is directed opposite the pulling direction, with its magnitude determined by the pulling displacement and launch-speed scaling factor.
 
-Trajectory prediction provides visual feedback before launch, allowing the user to estimate the projectile's path.
+The simplified predicted trajectory was removed because it did not reliably match the simulated motion; actual motion trails remain.
 
 The launch mechanism introduces energy and momentum into the system through external user interaction. Therefore, conservation of mechanical energy and momentum is not expected across the launch event.
 
@@ -130,10 +130,10 @@ The launch mechanism introduces energy and momentum into the system through exte
 |---|---|
 | Traditional launcher | Uniform gravity, rigid-body structures, friction, and boundaries |
 | Space launcher | Newtonian attraction toward a fixed gravitational source |
-| Conservative launcher | Newtonian gravitational interactions between movable bodies |
+| Wooden Tower | Uniform gravity, movable rectangular structures, friction and boundaries |
 | Conservative test mode | Controlled two-body gravitational system |
 
-The traditional launcher provides familiar projectile motion and structural destruction gameplay. The space-based scenes demonstrate curved trajectories resulting from position-dependent gravitational acceleration.
+The traditional launcher provides familiar projectile motion and structural destruction gameplay. The Space Launcher demonstrates curved trajectories resulting from position-dependent gravitational acceleration.
 
 The dedicated conservative test mode separates controlled numerical experiments from gameplay interactions.
 
@@ -160,7 +160,7 @@ The HUD includes information such as:
 
 Mechanical energy and accumulated energy loss are tracked separately to distinguish energy remaining in the simulated bodies from energy removed during dissipative interactions.
 
-Momentum conservation is identified as not applicable in scenes where external forces or constraints prevent the simulated bodies from forming an isolated system.
+The latest prepared HUD displays deviations with green/red thresholds of 1% for energy and 10⁻⁶ for momentum, with a separate conservation-status label. In gameplay, these deviations are not necessarily numerical errors. The original momentum indicator was neutral when conservation was not expected; restoring that exact behavior remains a possible UI adjustment.
 
 **Trade-off:** The accumulated contact energy loss includes energy changes associated with numerical positional corrections. It should not be interpreted exclusively as physically dissipated energy. Mechanical energy conservation is evaluated independently in controlled conservative experiments.
 
@@ -211,7 +211,7 @@ The final validation suite contains 28 passing assertions, including the followi
 
 Additional tests evaluate integrator accuracy, collision energy accounting, coordinate transformations, deterministic reset behavior, accumulator consistency, pointer forces, permalink functionality, and architectural separation.
 
-All 28 automated validation assertions passed. The complete numerical results and experimental conditions are documented in VALIDATION.md.
+All 28 automated validation assertions passed in the recorded run; the latest UI changes still require a rerun. The complete numerical results and experimental conditions are documented in VALIDATION.md.
 
 ## 13. GitHub Pages Publishing Validation
 
@@ -256,7 +256,7 @@ No original MUST gameplay requirements were intentionally removed.
 | Energy and momentum HUD | Implemented |
 | Distinction between external interactions and numerical drift | Implemented |
 | Numerical validation | Completed |
-| Validation documentation | Completed |
+| Validation documentation | Completed in this report package |
 
 Wind was deprioritized in favor of rigid-body motion, collision stability, contact friction, and numerical validation.
 
@@ -302,3 +302,12 @@ Development decisions prioritized numerical accuracy, physical interpretation, s
 All three quantitative validation experiments specified in the original proposal passed their acceptance criteria, and the complete automated validation suite produced 28 passing assertions with zero failures.
 
 Final browser-based deployment verification remains a separate acceptance requirement.
+
+## 17. Visual Subtraction Pass
+
+The predicted trajectory was selected for removal because its simplified ballistic model did not consistently represent the actual projectile motion produced by the physics engine. The background grid was also selected for removal because the labeled scale bar provides a quantitative spatial reference. Stationary-body trails were identified as redundant visual information.
+
+Actual trajectory trails, force vectors, velocity vectors, collision boundaries and the scale bar were retained because they communicate meaningful physical information. Local verification passed all eight subtraction checks, including launching, trails, vectors and absence of new console errors. The camera-calibrated scale bar uses meters in terrestrial scenes and LU in orbital scenes; all six local scale-bar checks passed.
+## 18. Final interface and deployment checks
+
+The prepared interface update corrects the Euler-Cromer identifier, disables inactive drag controls, restricts G adjustment to Space Launcher, preserves Level 3 restitution adjustment, and adds an on-page physics explainer. The latest prepared HUD retains color indicators; its browser verification is pending. Wind and relative airflow remain deferred because adding them would require further gameplay and numerical validation. A physical phone test, fresh live URL verification, and zero live console errors remain outstanding.

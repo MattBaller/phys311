@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Week 10 Reference — Interactive Physics Simulation</title>
+<title>Final Project — Slingshot Type Physics Game</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
 
 <header>
-  <h1>Physics 311 &middot; Week 11 Lab 10</h1>
-  <span class="sub">Angry Birds Style Game &mdash; Three attempts to defeat orbiting pigs!</span>
+  <h1>Physics 311 &middot; Final Project</h1>
+  <span class="sub">Angry Birds Style Game &mdash; Three launchers, gravity, collisions and conservation</span>
 </header>
 
 <div class="layout">
@@ -36,10 +36,10 @@
   <div class="row">
     <label for="scene">Level</label>
     <select id="scene">
-      <option value="traditionalLauncher" selected>Level 1 — Traditional Launcher</option>
-      <option value="spaceLauncher">Level 2 — Space Launcher</option>
-      <option value="conservativeLauncher">Level 3 — Conservative Launcher</option>
-      <option value="conservative">Conservative Test Mode</option>
+      <option value="traditionalLauncher" selected>Level 1 — Small Structure</option>
+      <option value="conservativeLauncher">Level 2 — Larger Structure</option>
+      <option value="spaceLauncher">Level 3 — Space Launcher</option>
+      <option value="conservative">Conservative Test Mode ("Space" sanity Check)</option>
     </select>
   </div>
 
@@ -55,7 +55,7 @@
   <label for="integrator">Integrator</label>
   <select id="integrator">
     <option value="euler">Euler</option>
-    <option value="eulerCromer">Euler-Cromer</option>
+    <option value="ec">Euler-Cromer</option>
     <option value="verlet">Velocity Verlet</option>
   </select>
 </div>
@@ -77,7 +77,8 @@
   <label for="drag">Drag coefficient
     <output id="drag-out"></output>
   </label>
-  <input type="range" id="drag" min="0" max="1" step="0.001" value="0">
+  <input type="range" id="drag" disabled aria-describedby="drag-note" min="0" max="1" step="0.001" value="0">
+    <small id="drag-note">Drag and wind deferred in gameplay.</small>
 </div>
 
   <div class="row">
@@ -121,11 +122,14 @@
 </div>
 
 
-<footer>
-  <strong>Reading the HUD.</strong> &Delta;E/E&#8320; is measured against a reference captured
-  once when the scene was built &mdash; it turns red past 1&nbsp;%. &Delta;p/p&#8320; reads
-  <em>n/a</em> unless the system is genuinely isolated; walls, gravity and your own
-  finger are all external forces.
+<footer class="explainer">
+  <h2>Physics and controls</h2>
+  <p>Drag an unused red projectile away from its starting point and release to launch in the opposite direction. Defeat all green pigs; gray pigs are defeated. Reset restores the initial configuration.</p>
+  <div class="guide-grid">
+    <section><h3>What to notice</h3><p><strong>Level 1:</strong> projectile motion under uniform gravity (9.81 m/s²), impacts and rebounds.</p><p><strong>Level 2:</strong> curved paths under inverse-square gravity around a fixed planet. G changes gravitational strength.</p><p><strong>Level 3:</strong> movable rigid blocks rotate, slide and transfer momentum during impacts.</p><p><strong>Conservative test:</strong> two mutually attracting bodies; compare energy and momentum errors with different integrators.</p></section>
+    <section><h3>Controls</h3><p><strong>Timestep:</strong> smaller steps improve resolution but cost computation. <strong>Integrator:</strong> Euler and Euler-Cromer are first order in global state; Verlet is second order for smooth position-dependent forces.</p><p><strong>Restitution:</strong> controls normal rebound; 0 is fully inelastic in the normal direction, 1 is elastic. Test mode fixes G and restitution. Drag/wind are deferred.</p><p><strong>Time scale:</strong> changes simulated time per real second. Pause, Step, Reset and Copy link control execution and share settings. Trails show actual paths; cyan arrows show velocity and orange arrows show force (scaled for display).</p></section>
+    <section><h3>Reading the HUD</h3><p>Position and speed track a projectile or the first movable body. KE includes rotation; PE is gravitational potential; E mech = KE + PE. E ledger includes drag, collision losses and contact corrections, not purely physical dissipation.</p><p>Energy-ledger and momentum deviations use a fixed initial reference in every level. Green indicates an absolute relative energy deviation of at most 1% or a momentum deviation of at most 10⁻⁶; red indicates a larger deviation. If initial momentum is zero, the HUD reports absolute momentum in the scene units. Relative energy deviation is undefined when initial energy is near zero. In gameplay, launches, constraints and parameter changes can supply external work or impulse, so red does not necessarily indicate numerical error. Conservation is expected in the isolated test mode.</p><p>Terrestrial units are m, s and J; orbital units are LU, MU, s and EU (MU·LU²/s²). The scale bar follows the camera. Discrete collisions can miss fast objects; reduce the timestep if necessary.</p></section>
+  </div>
 </footer>
 
 <script type="module" src="./main.js"></script>
